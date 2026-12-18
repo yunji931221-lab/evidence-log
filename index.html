@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#16181d">
+<title>증거 기록장</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f6f4,#121316);--card:light-dark(#fff,#1c1e23);--ink:light-dark(#16181d,#eceef2);--mut:light-dark(#62666f,#9aa0ab);--line:light-dark(#dcdcd8,#2d3038);--red:#d7263d;--red2:light-dark(#fde8eb,#3a1a20);--ok:#1f7a4d}
+.scroll{overflow-x:auto}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Noto Sans KR","Malgun Gothic",sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+textarea{min-height:90px;resize:vertical}
+label{display:block;font-size:14px;color:var(--mut);margin:12px 0 4px}
+button{cursor:pointer;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:10px 14px;min-height:44px}
+button.pri{background:var(--ink);color:var(--bg);border-color:var(--ink);font-weight:600}
+button.danger{color:var(--red);border-color:var(--red)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #3b82f6;outline-offset:2px}
+header{padding:14px 16px 0;max-width:760px;margin:auto}
+header h1{margin:0;font-size:22px}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav div{display:flex;gap:4px;max-width:760px;margin:auto;padding:8px 10px;overflow-x:auto}
+nav button{border:0;background:none;flex:none;color:var(--mut)}
+nav button.on{color:var(--ink);font-weight:700;background:var(--card);box-shadow:inset 0 -3px 0 var(--red)}
+main{max-width:760px;margin:auto;padding:16px}
+section{display:none}section.on{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:12px}
+.mut{color:var(--mut);font-size:14px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+h2{font-size:19px;margin:4px 0 12px}
+#recBox{text-align:center;padding:28px 16px}
+#recBtn{width:200px;height:200px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:26px;font-weight:800;box-shadow:0 8px 30px rgba(215,38,61,.35)}
+#recBtn.live{animation:pulse 1.4s infinite;background:#16181d}
+@keyframes pulse{50%{box-shadow:0 0 0 18px rgba(215,38,61,.18)}}
+@media(prefers-reduced-motion:reduce){#recBtn.live{animation:none}}
+#timer{font-size:44px;font-weight:800;font-variant-numeric:tabular-nums;margin:18px 0 4px}
+#recInfo{min-height:24px}
+.rec{border-left:4px solid var(--line)}
+.rec.audio{border-left-color:var(--red)}
+.tag{display:inline-block;background:var(--red2);color:var(--red);border-radius:6px;padding:1px 8px;font-size:14px;font-weight:700;margin:2px 4px 2px 0}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips label{margin:0;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:20px;padding:6px 12px;color:var(--ink);font-size:15px;background:var(--card)}
+.chips input{width:auto}
+audio{width:100%;margin-top:8px}
+dialog{border:0;border-radius:16px;padding:0;width:min(560px,94vw);max-height:90vh;background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+dialog form{padding:18px}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.thumbs img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.warn{background:var(--red2);border-radius:10px;padding:10px 12px;font-size:14px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#16181d;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:50;max-width:90vw}
+/* 신고서 미리보기 / 인쇄 */
+#paper{width:210mm;margin:auto;background:#fff;color:#000;padding:18mm 16mm;font-size:13px;line-height:1.6;font-family:"Batang","Noto Serif KR",serif;border:1px solid var(--line);overflow-x:auto}
+#paper h1{text-align:center;font-size:22px;letter-spacing:.3em;margin:0 0 18px}
+#paper h3{font-size:15px;margin:20px 0 6px;border-bottom:2px solid #000;padding-bottom:3px}
+#paper table{width:100%;border-collapse:collapse;margin:4px 0}
+#paper th,#paper td{border:1px solid #000;padding:5px 6px;vertical-align:top;text-align:left}
+#paper th{background:#eee;white-space:nowrap;width:1%}
+#paper .ev{page-break-inside:avoid;margin:10px 0}
+#paper img{max-width:100%;max-height:200mm;display:block;margin:6px auto;border:1px solid #999}
+#paper .sign{margin-top:30px;text-align:right;font-size:15px}
+#paper .pb{page-break-before:always}
+#paper pre{white-space:pre-wrap;font-family:inherit;margin:0}
+@media print{
+ @page{size:A4;margin:0}
+ body{background:#fff}
+ header,nav,main>section:not(#s-report),#s-report>.card,#toast{display:none!important}
+ main{padding:0;max-width:none}
+ #s-report{display:block!important}
+ #paper{border:0;padding:16mm 15mm;width:auto}
+ #paperWrap{overflow:visible}
+}
+</style>
+</head>
+<body>
+<header><h1>증거 기록장</h1><div class="mut">직장 내 괴롭힘 녹음 · 일지 · 신고 자료 정리</div></header>
+<nav><div id="tabs">
+<button data-t="rec" class="on">녹음</button>
+<button data-t="log">사건 일지</button>
+<button data-t="people">인물</button>
+<button data-t="report">신고서 작성</button>
+<button data-t="me">내 정보 · 백업</button>
+</div></nav>
+<main>
+
+<section id="s-rec" class="on">
+ <div class="card" id="recBox">
+  <button id="recBtn" aria-label="녹음 시작">녹음<br>시작</button>
+  <div id="timer">00:00:00</div>
+  <div id="recInfo" class="mut">버튼을 누르면 녹음과 시각 기록이 바로 시작돼요.</div>
+ </div>
+ <div class="card">
+  <h2>녹음 없이 기록 남기기</h2>
+  <p class="mut">카톡·문자 캡처나 기억나는 사건을 바로 기록해요. 사진을 첨부할 수 있어요.</p>
+  <button class="pri" id="noteBtn" style="width:100%">+ 사건 메모 작성</button>
+ </div>
+ <div class="card warn">
+  <b>꼭 지켜주세요</b><br>
+  · <b>내가 대화에 참여한 상태</b>에서만 녹음하세요. 내가 없는 다른 사람들끼리의 대화를 녹음하면 불법이에요.<br>
+  · 녹음 중에는 <b>화면을 끄지 말고 이 앱을 켜둔 채</b> 두세요. 화면이 꺼지면 녹음이 멈출 수 있어요. (녹음 중엔 화면이 자동으로 꺼지지 않게 해둬요.)<br>
+  · 녹음은 5초마다 저장돼서, 앱이 갑자기 꺼져도 그때까지의 녹음은 남아요.
+ </div>
+</section>
+
+<section id="s-log">
+ <div class="card">
+  <div class="row">
+   <select id="fPerson" aria-label="인물로 거르기"></select>
+   <select id="fType" aria-label="유형으로 거르기"></select>
+  </div>
+ </div>
+ <div id="logList"></div>
+</section>
+
+<section id="s-people">
+ <div class="card">
+  <h2>인물 등록</h2>
+  <p class="mut">괴롭힘을 한 사람(또는 목격자)을 등록해두면 녹음 후 바로 선택할 수 있어요.</p>
+  <button class="pri" id="addPerson" style="width:100%">+ 인물 추가</button>
+ </div>
+ <div id="peopleList"></div>
+</section>
+
+<section id="s-report">
+ <div class="card">
+  <h2>신고서 작성</h2>
+  <label for="rPerson">신고할 상대(피신고인)</label>
+  <select id="rPerson"></select>
+  <div class="row" style="margin-top:4px">
+   <div><label for="rFrom">기간 시작 (선택)</label><input type="date" id="rFrom"></div>
+   <div><label for="rTo">기간 끝 (선택)</label><input type="date" id="rTo"></div>
+  </div>
+  <label for="rPurpose">신고 취지 (원하는 조치)</label>
+  <textarea id="rPurpose" placeholder="예: 위 피신고인의 반복적인 폭언 및 성희롱 발언에 대하여 사실관계를 조사하고, 회사에 근로기준법 제76조의3에 따른 조치를 하도록 하여 주시기 바랍니다."></textarea>
+  <label class="chips" style="margin-top:12px"><input type="checkbox" id="rImgs" checked> 첨부 사진(캡처)을 증거로 함께 출력</label>
+  <div class="row" style="margin-top:14px">
+   <button class="pri" id="mkReport">신고서 만들기</button>
+   <button id="printBtn">A4 인쇄 / PDF 저장</button>
+   <button id="copyBtn">사건 경위 글 복사</button>
+  </div>
+  <p class="mut">인쇄 화면에서 프린터 대신 <b>"PDF로 저장"</b>을 고르면 파일로 저장돼요. 온라인 진정서를 쓸 땐 "사건 경위 글 복사"로 내용 칸에 붙여넣으세요.</p>
+ </div>
+ <div class="scroll" id="paperWrap"><div id="paper"><p style="color:#666">위에서 상대를 고르고 "신고서 만들기"를 누르면 여기에 A4 미리보기가 나와요.</p></div></div>
+</section>
+
+<section id="s-me">
+ <div class="card">
+  <h2>내 정보 (신고인)</h2>
+  <form id="meForm">
+   <div class="row"><div><label for="m_name">이름</label><input id="m_name"></div><div><label for="m_birth">생년월일</label><input id="m_birth" placeholder="1990.01.01"></div></div>
+   <div class="row"><div><label for="m_phone">연락처</label><input id="m_phone" inputmode="tel"></div><div><label for="m_email">이메일 (선택)</label><input id="m_email" type="email"></div></div>
+   <label for="m_addr">주소</label><input id="m_addr">
+   <h2 style="margin-top:20px">회사 (사업장)</h2>
+   <div class="row"><div><label for="c_name">회사 이름</label><input id="c_name"></div><div><label for="c_ceo">대표자</label><input id="c_ceo"></div></div>
+   <label for="c_addr">회사 주소</label><input id="c_addr">
+   <div class="row"><div><label for="c_phone">회사 전화</label><input id="c_phone" inputmode="tel"></div><div><label for="c_size">직원 수 (대략)</label><input id="c_size" placeholder="예: 30명"></div></div>
+   <div class="row"><div><label for="m_dept">내 부서</label><input id="m_dept"></div><div><label for="m_pos">내 직책</label><input id="m_pos"></div></div>
+   <div class="row"><div><label for="m_join">입사일</label><input id="m_join" type="date"></div><div><label for="m_ctype">고용 형태</label><input id="m_ctype" placeholder="정규직 / 계약직 등"></div></div>
+   <button class="pri" style="width:100%;margin-top:16px">저장</button>
+  </form>
+ </div>
+ <div class="card">
+  <h2>백업</h2>
+  <p class="mut">모든 기록은 <b>이 휴대폰 안에만</b> 저장되고 어디로도 전송되지 않아요. 그래서 휴대폰을 바꾸거나 브라우저 데이터를 지우면 사라져요. 주기적으로 백업 파일을 받아 다른 곳(PC, USB 등)에도 보관하세요.</p>
+  <div class="row">
+   <button class="pri" id="backupBtn">전체 백업 파일 받기</button>
+   <button id="restoreBtn">백업 파일 불러오기</button>
+  </div>
+  <input type="file" id="restoreFile" accept=".json,application/json" hidden>
+  <p class="mut" id="storageInfo"></p>
+ </div>
+</section>
+</main>
+
+<dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+<div id="toast" role="status"></div>
+<input type="file" id="imgPick" accept="image/*" multiple hidden>
+
+<script>
+{
+const TYPES=['폭언','욕설','모욕·비하','성희롱','협박','부당한 업무지시','따돌림·무시','사적 심부름','기타'];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pad=n=>String(n).padStart(2,'0');
+const WD='일월화수목금토';
+const fmtD=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())} (${WD[d.getDay()]})`};
+const fmtT=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
+const fmtDT=t=>fmtD(t)+' '+fmtT(t);
+const fmtDur=ms=>{const s=Math.max(0,Math.round(ms/1000));return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`};
+const toLocalInput=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)};
+
+/* ---------- 저장소 (IndexedDB) ---------- */
+let db;
+function openDB(){return new Promise((res,rej)=>{const r=indexedDB.open('evidence-db',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('records',{keyPath:'id'});d.createObjectStore('persons',{keyPath:'id'});d.createObjectStore('meta');const c=d.createObjectStore('chunks',{autoIncrement:true});c.createIndex('rec','recId')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)})}
+function tx(store,mode,fn){return new Promise((res,rej)=>{const t=db.transaction(store,mode);const s=t.objectStore(store);let out;const r=fn(s);if(r)r.onsuccess=()=>out=r.result;t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error)})}
+const all=s=>tx(s,'readonly',o=>o.getAll());
+const put=(s,v,k)=>tx(s,'readwrite',o=>o.put(v,k));
+const del=(s,k)=>tx(s,'readwrite',o=>o.delete(k));
+const get=(s,k)=>tx(s,'readonly',o=>o.get(k));
+const chunksOf=id=>tx('chunks','readonly',o=>o.index('rec').getAll(id));
+const delChunks=id=>tx('chunks','readwrite',o=>{const r=o.index('rec').openKeyCursor(IDBKeyRange.only(id));r.onsuccess=()=>{const c=r.result;if(c){o.delete(c.primaryKey);c.continue()}}});
+
+async function sha256(blob){try{const b=await crypto.subtle.digest('SHA-256',await blob.arrayBuffer());return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return ''}}
+
+let persons=[],records=[],profile={};
+async function load(){persons=await all('persons');records=await all('records');profile=(await get('meta','profile'))||{};persons.sort((a,b)=>a.name.localeCompare(b.name,'ko'))}
+const pName=id=>persons.find(p=>p.id===id)?.name||'(삭제된 인물)';
+
+/* 자동 라벨: 홍길동의 폭언(1) */
+function labels(){const cnt={},map={};[...records].filter(r=>r.status!=='recording').sort((a,b)=>a.start-b.start).forEach(r=>{map[r.id]=[];(r.persons||[]).forEach(pid=>(r.types||[]).forEach(t=>{const k=pid+'|'+t;cnt[k]=(cnt[k]||0)+1;map[r.id].push(`${pName(pid)}의 ${t}(${cnt[k]})`)}))});return map}
+
+/* ---------- 탭 ---------- */
+function show(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));document.querySelectorAll('main>section').forEach(s=>s.classList.toggle('on',s.id==='s-'+t));if(t==='log')renderLog();if(t==='people')renderPeople();if(t==='report')fillReportSel();if(t==='me')fillMe();scrollTo(0,0)}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)show(b.dataset.t)});
+
+/* ---------- 녹음 ---------- */
+let mr=null,stream=null,cur=null,seq=0,tick=null,wake=null,pend=Promise.resolve();
+function pickMime(){for(const m of['audio/webm;codecs=opus','audio/webm','audio/mp4','audio/ogg;codecs=opus'])if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ''}
+async function startRec(){
+ if(!navigator.mediaDevices?.getUserMedia){toast('이 브라우저는 녹음을 지원하지 않아요. 크롬으로 열어주세요.');return}
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}
+ catch(e){toast('마이크 권한이 필요해요. 주소창 왼쪽 자물쇠 → 권한에서 마이크를 허용해주세요.');return}
+ const mime=pickMime();
+ mr=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);
+ cur={id:uid(),kind:'audio',start:Date.now(),end:null,status:'recording',mime:mr.mimeType||mime||'audio/webm',persons:[],types:[],place:'',memo:'',witness:'',lastT:Date.now()};
+ seq=0;await put('records',cur);
+ const me=cur;
+ mr.ondataavailable=e=>{if(!e.data||!e.data.size)return;const t=Date.now(),n=seq++;pend=pend.then(async()=>{await put('chunks',{recId:me.id,seq:n,blob:e.data,t});if(me.status==='recording'){me.lastT=t;await put('records',{...me})}}).catch(()=>{})};
+ mr.onstop=finishRec;
+ mr.start(5000);
+ try{wake=await navigator.wakeLock?.request('screen')}catch(e){}
+ $('#recBtn').classList.add('live');$('#recBtn').innerHTML='녹음<br>종료';$('#recBtn').setAttribute('aria-label','녹음 종료');
+ $('#recInfo').textContent='녹음 시작: '+fmtDT(cur.start);
+ tick=setInterval(()=>$('#timer').textContent=fmtDur(Date.now()-cur.start),500);
+}
+function stopRec(){if(mr&&mr.state!=='inactive'){$('#recInfo').textContent='저장하는 중…';mr.stop()}}
+async function finishRec(){
+ const end=Date.now();clearInterval(tick);stream?.getTracks().forEach(t=>t.stop());try{wake?.release()}catch(e){}wake=null;
+ await new Promise(r=>setTimeout(r,300));await pend;cur.status='saving';
+ const r=await assemble(cur.id,cur.mime);
+ Object.assign(cur,{end,status:'done',blob:r,size:r.size,hash:await sha256(r)});
+ await put('records',cur);await delChunks(cur.id);
+ const done=cur;cur=null;mr=null;
+ $('#recBtn').classList.remove('live');$('#recBtn').innerHTML='녹음<br>시작';$('#recBtn').setAttribute('aria-label','녹음 시작');
+ $('#recInfo').textContent=`저장됨: ${fmtT(done.start)} ~ ${fmtT(done.end)} (${fmtDur(done.end-done.start)})`;$('#timer').textContent='00:00:00';
+ await load();editRecord(done.id,true);
+}
+async function assemble(id,mime){const cs=(await chunksOf(id)).sort((a,b)=>a.seq-b.seq);return new Blob(cs.map(c=>c.blob),{type:mime||'audio/webm'})}
+$('#recBtn').addEventListener('click',()=>mr?stopRec():startRec());
+addEventListener('beforeunload',e=>{if(mr){e.preventDefault();e.returnValue=''}});
+document.addEventListener('visibilitychange',async()=>{if(mr&&document.visibilityState==='visible'&&!wake){try{wake=await navigator.wakeLock?.request('screen')}catch(e){}}});
+
+/* 앱이 녹음 중 꺼졌을 때 복구 */
+async function recover(){let n=0;for(const r of records.filter(r=>r.status==='recording'||r.status==='saving')){const b=await assemble(r.id,r.mime);Object.assign(r,{end:r.lastT||r.start,status:'done',blob:b,size:b.size,hash:await sha256(b),memo:(r.memo?r.memo+'\n':'')+'※ 녹음 중 앱이 종료되어 마지막 저장 시점까지 자동 복구됨'});await put('records',r);await delChunks(r.id);n++}if(n){await load();toast(`중단된 녹음 ${n}건을 복구했어요.`)}}
+
+/* ---------- 기록 편집 대화상자 ---------- */
+const dlg=$('#dlg'),form=$('#dlgForm');
+let pendingImgs=[];
+function editRecord(id,isNew){
+ const r=id?records.find(x=>x.id===id):{id:uid(),kind:'note',start:Date.now(),end:null,status:'done',persons:[],types:[],place:'',memo:'',witness:'',files:[]};
+ pendingImgs=[...(r.files||[])];
+ form.innerHTML=`<h2>${isNew&&r.kind==='audio'?'방금 녹음한 내용 기록':r.kind==='audio'?'녹음 기록 수정':'사건 메모'}</h2>
+ ${r.kind==='audio'?`<p class="mut">녹음: ${fmtDT(r.start)} ~ ${fmtT(r.end)} (${fmtDur(r.end-r.start)})</p>`:`<label for="d_start">사건 일시</label><input type="datetime-local" id="d_start" value="${toLocalInput(r.start)}">`}
+ <label>누가 했나요? (여러 명 선택 가능)</label>
+ <div class="chips">${persons.length?persons.map(p=>`<label><input type="checkbox" name="pp" value="${esc(p.id)}" ${r.persons.includes(p.id)?'checked':''}>${esc(p.name)}</label>`).join(''):'<span class="mut">등록된 인물이 없어요. 아래에서 바로 추가하세요.</span>'}</div>
+ <div class="row" style="margin-top:6px"><input id="d_newp" placeholder="새 인물 이름 바로 추가"><button type="button" id="d_addp" style="flex:0 0 auto">추가</button></div>
+ <label>어떤 행위였나요?</label>
+ <div class="chips">${TYPES.map(t=>`<label><input type="checkbox" name="tt" value="${esc(t)}" ${r.types.includes(t)?'checked':''}>${esc(t)}</label>`).join('')}</div>
+ <label for="d_place">장소</label><input id="d_place" value="${esc(r.place)}" placeholder="예: 3층 회의실, 사무실 내 자리">
+ <label for="d_memo">무슨 말·행동이었나요? (최대한 그대로)</label><textarea id="d_memo" placeholder='예: "너 같은 걸 누가 뽑았냐, 머리가 있으면 생각을 해라" 라며 다른 직원들 앞에서 소리침'>${esc(r.memo)}</textarea>
+ <label for="d_wit">목격자 (선택)</label><input id="d_wit" value="${esc(r.witness)}" placeholder="예: 김철수 대리">
+ <label>사진 첨부 (카톡·문자 캡처 등)</label>
+ <button type="button" id="d_img">+ 사진 고르기</button><div class="thumbs" id="d_thumbs"></div>
+ <div class="row" style="margin-top:18px">${id&&!isNew?'<button type="button" class="danger" id="d_del">삭제</button>':''}<button value="cancel">${isNew?'나중에':'닫기'}</button><button class="pri" value="save" id="d_save">저장</button></div>`;
+ drawThumbs();
+ $('#d_img').onclick=()=>$('#imgPick').click();
+ $('#d_addp').onclick=async()=>{const n=$('#d_newp').value.trim();if(!n)return;const p={id:uid(),name:n,dept:'',pos:'',rel:'',phone:'',note:''};await put('persons',p);await load();const keep=[...form.querySelectorAll('[name=pp]:checked')].map(x=>x.value).concat(p.id);r.persons=keep;r.types=[...form.querySelectorAll('[name=tt]:checked')].map(x=>x.value);r.place=$('#d_place').value;r.memo=$('#d_memo').value;r.witness=$('#d_wit').value;if(!id)records.push(r);editRecordObj(r,isNew)};
+ if($('#d_del'))$('#d_del').onclick=async()=>{if(await ask('이 기록을 삭제할까요? 녹음 파일도 함께 지워지고 되돌릴 수 없어요.','삭제')){await del('records',r.id);await load();dlg.close();renderLog();toast('삭제했어요')}};
+ form.onsubmit=async e=>{if(e.submitter?.value!=='save')return;
+  r.persons=[...form.querySelectorAll('[name=pp]:checked')].map(x=>x.value);r.types=[...form.querySelectorAll('[name=tt]:checked')].map(x=>x.value);
+  r.place=$('#d_place').value.trim();r.memo=$('#d_memo').value.trim();r.witness=$('#d_wit').value.trim();r.files=pendingImgs;
+  if($('#d_start')){const v=new Date($('#d_start').value).getTime();if(!isNaN(v))r.start=v}
+  if(!r.created)r.created=Date.now();
+  await put('records',r);await load();renderLog();const l=labels()[r.id];toast(l?.length?'저장: '+l.join(', '):'저장했어요')};
+ if(!dlg.open)dlg.showModal();
+}
+function editRecordObj(r,isNew){const i=records.findIndex(x=>x.id===r.id);if(i<0)records.push(r);else records[i]=r;editRecord(r.id,isNew)}
+function drawThumbs(){const t=$('#d_thumbs');if(!t)return;t.innerHTML='';pendingImgs.forEach((f,i)=>{const im=document.createElement('img');im.src=URL.createObjectURL(f.blob);im.alt=f.name;im.title='눌러서 빼기';im.onclick=()=>{pendingImgs.splice(i,1);drawThumbs()};t.append(im)})}
+$('#imgPick').addEventListener('change',async e=>{for(const f of e.target.files)pendingImgs.push({name:f.name,type:f.type,lastModified:f.lastModified,blob:f,hash:await sha256(f)});e.target.value='';drawThumbs()});
+$('#noteBtn').addEventListener('click',()=>editRecord(null,false));
+
+function ask(msg,okText='확인'){return new Promise(res=>{const d=document.createElement('dialog');d.innerHTML=`<form method="dialog"><p>${esc(msg)}</p><div class="row"><button value="n">취소</button><button value="y" class="pri">${esc(okText)}</button></div></form>`;document.body.append(d);d.addEventListener('close',()=>{res(d.returnValue==='y');d.remove()});d.showModal()})}
+
+/* ---------- 사건 일지 ---------- */
+function fillFilters(){const p=$('#fPerson').value,t=$('#fType').value;$('#fPerson').innerHTML='<option value="">모든 인물</option>'+persons.map(x=>`<option value="${esc(x.id)}">${esc(x.name)}</option>`).join('');$('#fType').innerHTML='<option value="">모든 유형</option>'+TYPES.map(x=>`<option>${esc(x)}</option>`).join('');$('#fPerson').value=p;$('#fType').value=t}
+function renderLog(){
+ fillFilters();const fp=$('#fPerson').value,ft=$('#fType').value,L=labels();
+ const list=records.filter(r=>r.status!=='recording'&&(!fp||r.persons?.includes(fp))&&(!ft||r.types?.includes(ft))).sort((a,b)=>b.start-a.start);
+ const box=$('#logList');
+ if(!list.length){box.innerHTML='<div class="card mut">아직 기록이 없어요. 녹음 탭에서 녹음하거나 사건 메모를 작성해보세요.</div>';return}
+ box.innerHTML=list.map(r=>`<div class="card rec ${r.kind}" data-id="${esc(r.id)}">
+  <div class="row" style="justify-content:space-between"><b style="flex:1 1 auto">${fmtD(r.start)} ${fmtT(r.start)}${r.end?' ~ '+fmtT(r.end):''}</b><span class="mut" style="flex:0 0 auto">${r.kind==='audio'?'녹음 '+fmtDur(r.end-r.start):'메모'}</span></div>
+  <div>${(L[r.id]||[]).map(l=>`<span class="tag">${esc(l)}</span>`).join('')||'<span class="mut">누가·무엇을 아직 안 정했어요</span>'}</div>
+  ${r.place?`<div class="mut">장소: ${esc(r.place)}</div>`:''}
+  ${r.memo?`<div style="white-space:pre-wrap;margin-top:4px">${esc(r.memo)}</div>`:''}
+  ${r.files?.length?`<div class="mut">사진 ${r.files.length}장 첨부</div>`:''}
+  ${r.kind==='audio'?`<audio controls preload="none" data-a="${esc(r.id)}"></audio>`:''}
+  <div class="row" style="margin-top:8px"><button data-act="edit">수정</button>${r.kind==='audio'?'<button data-act="dl">녹음 파일 저장</button>':''}</div></div>`).join('');
+ box.querySelectorAll('audio').forEach(a=>{const r=records.find(x=>x.id===a.dataset.a);if(r?.blob)a.src=URL.createObjectURL(r.blob)});
+}
+$('#fPerson').addEventListener('change',renderLog);$('#fType').addEventListener('change',renderLog);
+$('#logList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('[data-id]').dataset.id;const r=records.find(x=>x.id===id);if(b.dataset.act==='edit')editRecord(id,false);if(b.dataset.act==='dl')saveBlob(r.blob,fileName(r))});
+const ext=m=>/mp4/.test(m)?'m4a':/ogg/.test(m)?'ogg':'webm';
+function fileName(r){const d=new Date(r.start);return `녹음_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext(r.mime)}`}
+function saveBlob(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
+
+/* ---------- 인물 ---------- */
+function renderPeople(){const box=$('#peopleList');if(!persons.length){box.innerHTML='<div class="card mut">등록된 인물이 없어요.</div>';return}
+ box.innerHTML=persons.map(p=>{const n=records.filter(r=>r.persons?.includes(p.id)).length;return `<div class="card" data-id="${esc(p.id)}"><b>${esc(p.name)}</b> <span class="mut">${esc([p.dept,p.pos,p.rel].filter(Boolean).join(' · '))}</span><div class="mut">관련 기록 ${n}건</div><div class="row" style="margin-top:8px"><button data-act="edit">수정</button><button data-act="rep">이 사람 신고서</button></div></div>`}).join('')}
+$('#peopleList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('[data-id]').dataset.id;if(b.dataset.act==='edit')editPerson(id);if(b.dataset.act==='rep'){show('report');$('#rPerson').value=id;makeReport()}});
+$('#addPerson').addEventListener('click',()=>editPerson(null));
+function editPerson(id){const p=id?persons.find(x=>x.id===id):{id:uid(),name:'',dept:'',pos:'',rel:'',phone:'',note:''};
+ const F=[['name','이름'],['dept','부서'],['pos','직책'],['rel','나와의 관계','예: 직속 상사, 대표, 동료'],['phone','연락처 (아는 경우)'],['note','메모']];
+ form.innerHTML=`<h2>${id?'인물 수정':'인물 추가'}</h2>${F.map(([k,l,ph])=>`<label for="p_${k}">${l}</label><input id="p_${k}" value="${esc(p[k])}" placeholder="${esc(ph||'')}">`).join('')}
+ <div class="row" style="margin-top:18px">${id?'<button type="button" class="danger" id="p_del">삭제</button>':''}<button value="cancel">취소</button><button class="pri" value="save">저장</button></div>`;
+ if(id)$('#p_del').onclick=async()=>{if(await ask(`${p.name}을(를) 삭제할까요? 기록은 남지만 이름 연결이 끊겨요.`,'삭제')){await del('persons',id);await load();dlg.close();renderPeople()}};
+ form.onsubmit=async e=>{if(e.submitter?.value!=='save')return;F.forEach(([k])=>p[k]=$('#p_'+k).value.trim());if(!p.name){e.preventDefault();toast('이름을 입력해주세요');return}await put('persons',p);await load();renderPeople();toast('저장했어요')};
+ dlg.showModal()}
+
+/* ---------- 내 정보 ---------- */
+const ME=['m_name','m_birth','m_phone','m_email','m_addr','c_name','c_ceo','c_addr','c_phone','c_size','m_dept','m_pos','m_join','m_ctype'];
+function fillMe(){ME.forEach(k=>$('#'+k).value=profile[k]||'')}
+$('#meForm').addEventListener('submit',async e=>{e.preventDefault();ME.forEach(k=>profile[k]=$('#'+k).value.trim());await put('meta',profile,'profile');toast('저장했어요')});
+
+/* ---------- 신고서 ---------- */
+function fillReportSel(){const v=$('#rPerson').value;$('#rPerson').innerHTML='<option value="">— 선택 —</option>'+persons.map(p=>`<option value="${esc(p.id)}">${esc(p.name)}</option>`).join('');$('#rPerson').value=v;$('#rPurpose').value=$('#rPurpose').value||profile.purpose||''}
+function pickRecords(){const pid=$('#rPerson').value;const f=$('#rFrom').value?new Date($('#rFrom').value+'T00:00').getTime():-Infinity;const t=$('#rTo').value?new Date($('#rTo').value+'T23:59:59').getTime():Infinity;return records.filter(r=>r.status!=='recording'&&r.persons?.includes(pid)&&r.start>=f&&r.start<=t).sort((a,b)=>a.start-b.start)}
+const blank=v=>v?esc(v):'&nbsp;';
+function evNums(list){let n=0;const m={};list.forEach(r=>{m[r.id]=[];if(r.kind==='audio')m[r.id].push(++n);(r.files||[]).forEach(()=>m[r.id].push(++n))});return m}
+function makeReport(){
+ const pid=$('#rPerson').value;if(!pid){toast('신고할 상대를 골라주세요');return}
+ const p=persons.find(x=>x.id===pid),list=pickRecords(),L=labels(),E=evNums(list),P=profile;
+ profile.purpose=$('#rPurpose').value;put('meta',profile,'profile');
+ const today=new Date();
+ const types=[...new Set(list.flatMap(r=>r.types||[]))];
+ let evRows=[];list.forEach(r=>{let i=0;if(r.kind==='audio')evRows.push([E[r.id][i++],'녹음 파일',fileName(r),`${fmtDT(r.start)} ~ ${fmtT(r.end)} (${fmtDur(r.end-r.start)})`,r.hash]);(r.files||[]).forEach(f=>evRows.push([E[r.id][i++],'사진(캡처)',f.name,f.lastModified?'파일 시각 '+fmtDT(f.lastModified):'',f.hash||'']))});
+ const html=`
+ <h1>직장 내 괴롭힘 신고서</h1>
+ <h3>1. 신고인</h3>
+ <table><tr><th>성명</th><td>${blank(P.m_name)}</td><th>생년월일</th><td>${blank(P.m_birth)}</td></tr>
+ <tr><th>연락처</th><td>${blank(P.m_phone)}</td><th>이메일</th><td>${blank(P.m_email)}</td></tr>
+ <tr><th>주소</th><td colspan="3">${blank(P.m_addr)}</td></tr>
+ <tr><th>부서/직책</th><td>${blank([P.m_dept,P.m_pos].filter(Boolean).join(' / '))}</td><th>입사일</th><td>${blank(P.m_join)}</td></tr>
+ <tr><th>고용 형태</th><td colspan="3">${blank(P.m_ctype)}</td></tr></table>
+ <h3>2. 피신고인 (행위자)</h3>
+ <table><tr><th>성명</th><td>${blank(p.name)}</td><th>연락처</th><td>${blank(p.phone)}</td></tr>
+ <tr><th>부서/직책</th><td>${blank([p.dept,p.pos].filter(Boolean).join(' / '))}</td><th>신고인과의 관계</th><td>${blank(p.rel)}</td></tr></table>
+ <h3>3. 사업장</h3>
+ <table><tr><th>사업장명</th><td>${blank(P.c_name)}</td><th>대표자</th><td>${blank(P.c_ceo)}</td></tr>
+ <tr><th>소재지</th><td colspan="3">${blank(P.c_addr)}</td></tr>
+ <tr><th>전화</th><td>${blank(P.c_phone)}</td><th>근로자 수</th><td>${blank(P.c_size)}</td></tr></table>
+ <h3>4. 신고 취지</h3>
+ <pre>${blank($('#rPurpose').value)}</pre>
+ <h3>5. 사건 개요</h3>
+ <p>기간: ${list.length?fmtD(list[0].start)+' ~ '+fmtD(list[list.length-1].start):'-'} · 총 ${list.length}건 · 행위 유형: ${esc(types.join(', ')||'-')}</p>
+ <h3>6. 사건 경위 (시간순)</h3>
+ <table><tr><th>번호</th><th>일시</th><th>장소</th><th>내용</th><th>증거</th></tr>
+ ${list.map((r,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap">${fmtD(r.start)}<br>${fmtT(r.start)}${r.end?'~'+fmtT(r.end):''}</td><td>${blank(r.place)}</td><td><b>${esc((L[r.id]||[]).filter(l=>l.startsWith(p.name+'의')).join(', '))}</b><br><span style="white-space:pre-wrap">${esc(r.memo)}</span>${r.witness?`<br>목격자: ${esc(r.witness)}`:''}</td><td style="white-space:nowrap">${E[r.id].map(n=>'증 제'+n+'호').join('<br>')||'-'}</td></tr>`).join('')}</table>
+ <h3>7. 증거 목록</h3>
+ <table><tr><th>번호</th><th>종류</th><th>파일명</th><th>일시</th></tr>
+ ${evRows.map(e=>`<tr><td style="white-space:nowrap">증 제${e[0]}호</td><td>${e[1]}</td><td style="word-break:break-all">${esc(e[2])}</td><td>${esc(e[3])}</td></tr>`).join('')||'<tr><td colspan="4">-</td></tr>'}</table>
+ <p style="font-size:11px">※ 녹음 파일은 원본 그대로 별도 제출합니다. 아래 고유값(SHA-256)은 파일이 수정되지 않았음을 확인하는 값입니다.</p>
+ <table style="font-size:10px">${evRows.map(e=>`<tr><td style="white-space:nowrap">증 제${e[0]}호</td><td style="word-break:break-all;font-family:monospace">${esc(e[4]||'-')}</td></tr>`).join('')}</table>
+ <div class="sign">${today.getFullYear()}년 ${today.getMonth()+1}월 ${today.getDate()}일<br><br>신고인 &nbsp; ${blank(P.m_name)} &nbsp; (서명 또는 인)</div>
+ <p style="margin-top:20px;text-align:center;font-weight:bold">○○지방고용노동청(지청)장 귀하</p>
+ ${$('#rImgs').checked?list.filter(r=>r.files?.length).map(r=>r.files.map((f,j)=>`<div class="ev pb"><h3>증 제${E[r.id][(r.kind==='audio'?1:0)+j]}호 — 사진(캡처)</h3><p>관련 사건: ${fmtDT(r.start)} / 파일: ${esc(f.name)}</p><img data-f="${esc(r.id)}|${j}" alt="증거 사진"></div>`).join('')).join(''):''}`;
+ $('#paper').innerHTML=html;
+ $('#paper').querySelectorAll('img[data-f]').forEach(im=>{const[id,j]=im.dataset.f.split('|');const f=records.find(r=>r.id===id).files[+j];im.src=URL.createObjectURL(f.blob)});
+ if(!list.length)toast('이 사람과 연결된 기록이 없어요');
+}
+$('#mkReport').addEventListener('click',makeReport);
+$('#printBtn').addEventListener('click',()=>{if(!$('#paper h1'))makeReport();if($('#paper h1'))setTimeout(()=>print(),300)});
+$('#copyBtn').addEventListener('click',async()=>{const pid=$('#rPerson').value;if(!pid){toast('신고할 상대를 골라주세요');return}const p=persons.find(x=>x.id===pid),list=pickRecords(),L=labels(),E=evNums(list);
+ const txt=list.map((r,i)=>`${i+1}. ${fmtD(r.start)} ${fmtT(r.start)}${r.end?'~'+fmtT(r.end):''}${r.place?', '+r.place:''}\n[${(L[r.id]||[]).filter(l=>l.startsWith(p.name+'의')).join(', ')}]\n${r.memo||''}${r.witness?'\n목격자: '+r.witness:''}${E[r.id].length?'\n(증거: '+E[r.id].map(n=>'증 제'+n+'호').join(', ')+')':''}`).join('\n\n');
+ try{await navigator.clipboard.writeText(txt);toast('복사했어요. 진정서 내용 칸에 붙여넣으세요.')}catch(e){toast('복사에 실패했어요')}});
+
+/* ---------- 백업 ---------- */
+const b64=b=>new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(b)});
+const unb64=async u=>(await fetch(u)).blob();
+$('#backupBtn').addEventListener('click',async()=>{toast('백업 파일을 만드는 중…');const recs=[];for(const r of records){const c={...r};if(r.blob)c.blob=await b64(r.blob);c.files=[];for(const f of r.files||[])c.files.push({...f,blob:await b64(f.blob)});recs.push(c)}
+ const d=new Date();saveBlob(new Blob([JSON.stringify({app:'evidence-log',v:1,at:Date.now(),profile,persons,records:recs})],{type:'application/json'}),`증거기록장_백업_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}.json`)});
+$('#restoreBtn').addEventListener('click',()=>$('#restoreFile').click());
+$('#restoreFile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const j=JSON.parse(await f.text());if(j.app!=='evidence-log')throw 0;
+ if(!await ask(`백업(${j.records.length}건)을 불러올까요? 같은 기록은 백업 내용으로 덮어써요.`,'불러오기'))return;
+ for(const p of j.persons)await put('persons',p);for(const r of j.records){if(r.blob)r.blob=await unb64(r.blob);for(const x of r.files||[])x.blob=await unb64(x.blob);await put('records',r)}if(j.profile)await put('meta',{...profile,...j.profile},'profile');await load();fillMe();toast('불러왔어요')}catch(err){toast('백업 파일을 읽지 못했어요')}});
+
+async function storageInfo(){try{const persisted=await navigator.storage?.persist?.();const est=await navigator.storage?.estimate?.();$('#storageInfo').textContent=`사용 중: ${((est?.usage||0)/1048576).toFixed(1)}MB${persisted?' · 자동 삭제 방지 켜짐':''}`}catch(e){}}
+
+/* ---------- 시작 ---------- */
+(async()=>{try{db=await openDB();await load();await recover();storageInfo()}catch(e){toast('저장소를 열 수 없어요. 시크릿 모드가 아닌 일반 크롬에서 열어주세요.')}})();
+if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
