@@ -52,6 +52,14 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 dialog form{padding:18px}
 .thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .thumbs img{width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
+.tr{margin-top:8px;border-top:1px dashed var(--line);padding-top:8px}
+.tr summary{cursor:pointer;font-weight:600;min-height:32px}
+.tl{display:flex;gap:8px;padding:3px 0;font-size:15px}
+.tl time{flex:none;color:var(--mut);font-variant-numeric:tabular-nums;font-size:13px;padding-top:2px}
+.tl.hit{background:var(--red2);border-radius:6px;padding:3px 6px}
+.tl.hit b{color:var(--red);font-size:13px;flex:none}
+.auto{display:inline-block;border:1px dashed var(--red);color:var(--red);border-radius:6px;padding:1px 8px;font-size:13px;margin:2px 4px 2px 0}
+.bar{height:8px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--red);width:0}
 .warn{background:var(--red2);border-radius:10px;padding:10px 12px;font-size:14px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#16181d;color:#fff;padding:10px 16px;border-radius:10px;display:none;z-index:50;max-width:90vw}
 /* 신고서 미리보기 / 인쇄 */
@@ -78,7 +86,7 @@ dialog form{padding:18px}
 </style>
 </head>
 <body>
-<header><h1>증거 기록장</h1><div class="mut">직장 내 괴롭힘 녹음 · 일지 · 신고 자료 정리</div></header>
+<header><h1>증거 기록장</h1><div class="mut">직장 내 괴롭힘 녹음 · 녹취록 · 일지 · 신고 자료 정리 <span style="opacity:.6">v2</span></div></header>
 <nav><div id="tabs">
 <button data-t="rec" class="on">녹음</button>
 <button data-t="log">사건 일지</button>
@@ -93,6 +101,12 @@ dialog form{padding:18px}
   <button id="recBtn" aria-label="녹음 시작">녹음<br>시작</button>
   <div id="timer">00:00:00</div>
   <div id="recInfo" class="mut">버튼을 누르면 녹음과 시각 기록이 바로 시작돼요.</div>
+ </div>
+ <div class="card">
+  <h2>따로 녹음한 파일 불러오기</h2>
+  <p class="mut">휴대폰 녹음기·통화 녹음 파일을 올리면 파일 이름이나 저장 시각에서 날짜·시각을 자동으로 읽어 기록해요. 여러 개를 한 번에 골라도 돼요.</p>
+  <button class="pri" id="upBtn" style="width:100%">+ 녹음 파일 불러오기</button>
+  <input type="file" id="upFile" accept="audio/*,.m4a,.mp3,.wav,.ogg,.webm,.aac,.3gp,.amr" multiple hidden>
  </div>
  <div class="card">
   <h2>녹음 없이 기록 남기기</h2>
@@ -137,7 +151,7 @@ dialog form{padding:18px}
   </div>
   <label for="rPurpose">신고 취지 (원하는 조치)</label>
   <textarea id="rPurpose" placeholder="예: 위 피신고인의 반복적인 폭언 및 성희롱 발언에 대하여 사실관계를 조사하고, 회사에 근로기준법 제76조의3에 따른 조치를 하도록 하여 주시기 바랍니다."></textarea>
-  <label class="chips" style="margin-top:12px"><input type="checkbox" id="rImgs" checked> 첨부 사진(캡처)을 증거로 함께 출력</label>
+  <div class="chips" style="margin-top:12px"><label><input type="checkbox" id="rImgs" checked> 첨부 사진(캡처) 함께 출력</label><label><input type="checkbox" id="rTr" checked> 녹취록 함께 출력</label></div>
   <div class="row" style="margin-top:14px">
    <button class="pri" id="mkReport">신고서 만들기</button>
    <button id="printBtn">A4 인쇄 / PDF 저장</button>
@@ -163,6 +177,17 @@ dialog form{padding:18px}
    <div class="row"><div><label for="m_join">입사일</label><input id="m_join" type="date"></div><div><label for="m_ctype">고용 형태</label><input id="m_ctype" placeholder="정규직 / 계약직 등"></div></div>
    <button class="pri" style="width:100%;margin-top:16px">저장</button>
   </form>
+ </div>
+ <div class="card">
+  <h2>녹취록 설정</h2>
+  <p class="mut">녹취록은 <b>이 휴대폰 안에서</b> 음성인식 AI(Whisper)로 만들어요. 녹음이 외부로 전송되지 않아요. 처음 한 번만 AI 모델을 내려받아요(와이파이 권장).</p>
+  <label for="sttModel">음성인식 모델</label>
+  <select id="sttModel">
+   <option value="onnx-community/whisper-small">정확하게 (추천 · 처음 약 250MB 다운로드 · 느림)</option>
+   <option value="onnx-community/whisper-base">빠르게 (처음 약 80MB 다운로드 · 정확도 낮음)</option>
+  </select>
+  <label class="chips" style="margin-top:12px"><input type="checkbox" id="autoStt" checked> 녹음이 끝나거나 파일을 불러오면 자동으로 녹취록 만들기</label>
+  <p class="mut">걸리는 시간은 휴대폰 성능에 따라 달라요. 보통 녹음 길이의 1~3배 정도 걸리고, 만드는 동안에는 앱을 켜두세요.</p>
  </div>
  <div class="card">
   <h2>백업</h2>
@@ -193,7 +218,7 @@ const fmtD=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()
 const fmtT=t=>{const d=new Date(t);return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`};
 const fmtDT=t=>fmtD(t)+' '+fmtT(t);
 const fmtDur=ms=>{const s=Math.max(0,Math.round(ms/1000));return `${pad(Math.floor(s/3600))}:${pad(Math.floor(s%3600/60))}:${pad(s%60)}`};
-const toLocalInput=t=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`};
+const toLocalInput=(t,sec)=>{const d=new Date(t);return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}${sec?':'+pad(d.getSeconds()):''}`};
 const toast=m=>{const e=$('#toast');e.textContent=m;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',2600)};
 
 /* ---------- 저장소 (IndexedDB) ---------- */
@@ -250,7 +275,7 @@ async function finishRec(){
  const done=cur;cur=null;mr=null;
  $('#recBtn').classList.remove('live');$('#recBtn').innerHTML='녹음<br>시작';$('#recBtn').setAttribute('aria-label','녹음 시작');
  $('#recInfo').textContent=`저장됨: ${fmtT(done.start)} ~ ${fmtT(done.end)} (${fmtDur(done.end-done.start)})`;$('#timer').textContent='00:00:00';
- await load();editRecord(done.id,true);
+ await load();editRecord(done.id,true);sttMaybe(done.id);
 }
 async function assemble(id,mime){const cs=(await chunksOf(id)).sort((a,b)=>a.seq-b.seq);return new Blob(cs.map(c=>c.blob),{type:mime||'audio/webm'})}
 $('#recBtn').addEventListener('click',()=>mr?stopRec():startRec());
@@ -267,12 +292,13 @@ function editRecord(id,isNew){
  const r=id?records.find(x=>x.id===id):{id:uid(),kind:'note',start:Date.now(),end:null,status:'done',persons:[],types:[],place:'',memo:'',witness:'',files:[]};
  pendingImgs=[...(r.files||[])];
  form.innerHTML=`<h2>${isNew&&r.kind==='audio'?'방금 녹음한 내용 기록':r.kind==='audio'?'녹음 기록 수정':'사건 메모'}</h2>
- ${r.kind==='audio'?`<p class="mut">녹음: ${fmtDT(r.start)} ~ ${fmtT(r.end)} (${fmtDur(r.end-r.start)})</p>`:`<label for="d_start">사건 일시</label><input type="datetime-local" id="d_start" value="${toLocalInput(r.start)}">`}
+ ${r.kind==='audio'&&r.source!=='upload'?`<p class="mut">녹음: ${fmtDT(r.start)} ~ ${fmtT(r.end)} (${fmtDur(r.end-r.start)})</p>`:r.kind==='audio'?`<p class="mut">파일: ${esc(r.origName)} (${fmtDur(r.end-r.start)})<br>시각 출처: ${r.timeSrc==='name'?'파일 이름에서 읽음':'파일 저장 시각으로 추정 — 실제와 다르면 고쳐주세요'}</p><label for="d_start">녹음 시작 일시</label><input type="datetime-local" step="1" id="d_start" value="${toLocalInput(r.start,1)}">`:`<label for="d_start">사건 일시</label><input type="datetime-local" id="d_start" value="${toLocalInput(r.start)}">`}
+ ${r.autoTypes?.length?`<p class="warn" style="margin-top:10px">녹취록에서 자동 감지: <b>${esc(r.autoTypes.join(', '))}</b><br>${r.types.length?'':'아래에 미리 체크해뒀어요. 맞는지 확인하세요.'}</p>`:''}
  <label>누가 했나요? (여러 명 선택 가능)</label>
  <div class="chips">${persons.length?persons.map(p=>`<label><input type="checkbox" name="pp" value="${esc(p.id)}" ${r.persons.includes(p.id)?'checked':''}>${esc(p.name)}</label>`).join(''):'<span class="mut">등록된 인물이 없어요. 아래에서 바로 추가하세요.</span>'}</div>
  <div class="row" style="margin-top:6px"><input id="d_newp" placeholder="새 인물 이름 바로 추가"><button type="button" id="d_addp" style="flex:0 0 auto">추가</button></div>
  <label>어떤 행위였나요?</label>
- <div class="chips">${TYPES.map(t=>`<label><input type="checkbox" name="tt" value="${esc(t)}" ${r.types.includes(t)?'checked':''}>${esc(t)}</label>`).join('')}</div>
+ <div class="chips">${TYPES.map(t=>`<label><input type="checkbox" name="tt" value="${esc(t)}" ${(r.types.length?r.types:(r.autoTypes||[])).includes(t)?'checked':''}>${esc(t)}</label>`).join('')}</div>
  <label for="d_place">장소</label><input id="d_place" value="${esc(r.place)}" placeholder="예: 3층 회의실, 사무실 내 자리">
  <label for="d_memo">무슨 말·행동이었나요? (최대한 그대로)</label><textarea id="d_memo" placeholder='예: "너 같은 걸 누가 뽑았냐, 머리가 있으면 생각을 해라" 라며 다른 직원들 앞에서 소리침'>${esc(r.memo)}</textarea>
  <label for="d_wit">목격자 (선택)</label><input id="d_wit" value="${esc(r.witness)}" placeholder="예: 김철수 대리">
@@ -285,8 +311,8 @@ function editRecord(id,isNew){
  if($('#d_del'))$('#d_del').onclick=async()=>{if(await ask('이 기록을 삭제할까요? 녹음 파일도 함께 지워지고 되돌릴 수 없어요.','삭제')){await del('records',r.id);await load();dlg.close();renderLog();toast('삭제했어요')}};
  form.onsubmit=async e=>{if(e.submitter?.value!=='save')return;
   r.persons=[...form.querySelectorAll('[name=pp]:checked')].map(x=>x.value);r.types=[...form.querySelectorAll('[name=tt]:checked')].map(x=>x.value);
-  r.place=$('#d_place').value.trim();r.memo=$('#d_memo').value.trim();r.witness=$('#d_wit').value.trim();r.files=pendingImgs;
-  if($('#d_start')){const v=new Date($('#d_start').value).getTime();if(!isNaN(v))r.start=v}
+  r.place=$('#d_place').value.trim();r.memo=$('#d_memo').value.trim();r.witness=$('#d_wit').value.trim();r.files=pendingImgs;r.reviewed=true;
+  if($('#d_start')){const v=new Date($('#d_start').value).getTime();if(!isNaN(v)){if(r.kind==='audio'){r.end=v+(r.end-r.start);r.timeSrc=r.timeSrc==='name'&&v===r.start?'name':(v===r.start?r.timeSrc:'edited')}r.start=v}}
   if(!r.created)r.created=Date.now();
   await put('records',r);await load();renderLog();const l=labels()[r.id];toast(l?.length?'저장: '+l.join(', '):'저장했어요')};
  if(!dlg.open)dlg.showModal();
@@ -311,14 +337,16 @@ function renderLog(){
   ${r.place?`<div class="mut">장소: ${esc(r.place)}</div>`:''}
   ${r.memo?`<div style="white-space:pre-wrap;margin-top:4px">${esc(r.memo)}</div>`:''}
   ${r.files?.length?`<div class="mut">사진 ${r.files.length}장 첨부</div>`:''}
-  ${r.kind==='audio'?`<audio controls preload="none" data-a="${esc(r.id)}"></audio>`:''}
+  ${r.source==='upload'?`<div class="mut">불러온 파일: ${esc(r.origName)}${r.timeSrc==='mtime'?' · 시각은 추정값':''}</div>`:''}
+  ${(r.autoTypes||[]).some(t=>!r.types.includes(t))&&!(r.ignored||[]).length?`<div class="row" style="margin-top:6px"><span class="auto" style="flex:1 1 auto">녹취록 자동 감지: ${esc(r.autoTypes.filter(t=>!r.types.includes(t)).join(', '))}</span><button data-act="apply" style="flex:0 0 auto">적용</button><button data-act="ignore" style="flex:0 0 auto">무시</button></div>`:''}
+  ${r.kind==='audio'?`<audio controls preload="none" data-a="${esc(r.id)}"></audio>${trBlock(r)}`:''}
   <div class="row" style="margin-top:8px"><button data-act="edit">수정</button>${r.kind==='audio'?'<button data-act="dl">녹음 파일 저장</button>':''}</div></div>`).join('');
  box.querySelectorAll('audio').forEach(a=>{const r=records.find(x=>x.id===a.dataset.a);if(r?.blob)a.src=URL.createObjectURL(r.blob)});
 }
 $('#fPerson').addEventListener('change',renderLog);$('#fType').addEventListener('change',renderLog);
-$('#logList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('[data-id]').dataset.id;const r=records.find(x=>x.id===id);if(b.dataset.act==='edit')editRecord(id,false);if(b.dataset.act==='dl')saveBlob(r.blob,fileName(r))});
+$('#logList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.closest('[data-id]').dataset.id;const r=records.find(x=>x.id===id);if(b.dataset.act==='edit')editRecord(id,false);if(b.dataset.act==='dl')saveBlob(r.blob,fileName(r));if(b.dataset.act==='stt')sttQueue(id);if(b.dataset.act==='tredit')editTranscript(id);if(b.dataset.act==='apply'||b.dataset.act==='ignore'){if(b.dataset.act==='apply'){r.types=[...new Set([...r.types,...r.autoTypes])];if(!r.persons.length)toast('누가 했는지는 "수정"에서 골라주세요')}else r.ignored=r.autoTypes;put('records',r).then(()=>load()).then(renderLog)}});
 const ext=m=>/mp4/.test(m)?'m4a':/ogg/.test(m)?'ogg':'webm';
-function fileName(r){const d=new Date(r.start);return `녹음_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext(r.mime)}`}
+function fileName(r){if(r.origName)return r.origName;const d=new Date(r.start);return `녹음_${d.getFullYear()}${pad(d.getMonth()+1)}${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}.${ext(r.mime)}`}
 function saveBlob(b,name){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000)}
 
 /* ---------- 인물 ---------- */
@@ -336,7 +364,9 @@ function editPerson(id){const p=id?persons.find(x=>x.id===id):{id:uid(),name:'',
 
 /* ---------- 내 정보 ---------- */
 const ME=['m_name','m_birth','m_phone','m_email','m_addr','c_name','c_ceo','c_addr','c_phone','c_size','m_dept','m_pos','m_join','m_ctype'];
-function fillMe(){ME.forEach(k=>$('#'+k).value=profile[k]||'')}
+function fillMe(){ME.forEach(k=>$('#'+k).value=profile[k]||'');$('#sttModel').value=profile.sttModel||'onnx-community/whisper-small';$('#autoStt').checked=profile.autoStt!==false}
+$('#sttModel').addEventListener('change',()=>{profile.sttModel=$('#sttModel').value;put('meta',profile,'profile')});
+$('#autoStt').addEventListener('change',()=>{profile.autoStt=$('#autoStt').checked;put('meta',profile,'profile')});
 $('#meForm').addEventListener('submit',async e=>{e.preventDefault();ME.forEach(k=>profile[k]=$('#'+k).value.trim());await put('meta',profile,'profile');toast('저장했어요')});
 
 /* ---------- 신고서 ---------- */
@@ -350,7 +380,7 @@ function makeReport(){
  profile.purpose=$('#rPurpose').value;put('meta',profile,'profile');
  const today=new Date();
  const types=[...new Set(list.flatMap(r=>r.types||[]))];
- let evRows=[];list.forEach(r=>{let i=0;if(r.kind==='audio')evRows.push([E[r.id][i++],'녹음 파일',fileName(r),`${fmtDT(r.start)} ~ ${fmtT(r.end)} (${fmtDur(r.end-r.start)})`,r.hash]);(r.files||[]).forEach(f=>evRows.push([E[r.id][i++],'사진(캡처)',f.name,f.lastModified?'파일 시각 '+fmtDT(f.lastModified):'',f.hash||'']))});
+ let evRows=[];list.forEach(r=>{let i=0;if(r.kind==='audio')evRows.push([E[r.id][i++],r.source==='upload'?'녹음 파일(외부 녹음)':'녹음 파일',fileName(r),`${fmtDT(r.start)} ~ ${fmtT(r.end)} (${fmtDur(r.end-r.start)})${r.source==='upload'?' · 시각 출처: '+(r.timeSrc==='name'?'파일 이름':r.timeSrc==='edited'?'신고인 입력':'파일 저장 시각'):''}`,r.hash]);(r.files||[]).forEach(f=>evRows.push([E[r.id][i++],'사진(캡처)',f.name,f.lastModified?'파일 시각 '+fmtDT(f.lastModified):'',f.hash||'']))});
  const html=`
  <h1>직장 내 괴롭힘 신고서</h1>
  <h3>1. 신고인</h3>
@@ -372,7 +402,7 @@ function makeReport(){
  <p>기간: ${list.length?fmtD(list[0].start)+' ~ '+fmtD(list[list.length-1].start):'-'} · 총 ${list.length}건 · 행위 유형: ${esc(types.join(', ')||'-')}</p>
  <h3>6. 사건 경위 (시간순)</h3>
  <table><tr><th>번호</th><th>일시</th><th>장소</th><th>내용</th><th>증거</th></tr>
- ${list.map((r,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap">${fmtD(r.start)}<br>${fmtT(r.start)}${r.end?'~'+fmtT(r.end):''}</td><td>${blank(r.place)}</td><td><b>${esc((L[r.id]||[]).filter(l=>l.startsWith(p.name+'의')).join(', '))}</b><br><span style="white-space:pre-wrap">${esc(r.memo)}</span>${r.witness?`<br>목격자: ${esc(r.witness)}`:''}</td><td style="white-space:nowrap">${E[r.id].map(n=>'증 제'+n+'호').join('<br>')||'-'}</td></tr>`).join('')}</table>
+ ${list.map((r,i)=>`<tr><td>${i+1}</td><td style="white-space:nowrap">${fmtD(r.start)}<br>${fmtT(r.start)}${r.end?'~'+fmtT(r.end):''}</td><td>${blank(r.place)}</td><td><b>${esc((L[r.id]||[]).filter(l=>l.startsWith(p.name+'의')).join(', '))}</b><br><span style="white-space:pre-wrap">${esc(r.memo)}</span>${r.witness?`<br>목격자: ${esc(r.witness)}`:''}${hits(r).slice(0,5).map(g=>`<br>[${fmtT(r.start+g.s*1000)}] "${esc(g.t)}"`).join('')}</td><td style="white-space:nowrap">${E[r.id].map(n=>'증 제'+n+'호').join('<br>')||'-'}</td></tr>`).join('')}</table>
  <h3>7. 증거 목록</h3>
  <table><tr><th>번호</th><th>종류</th><th>파일명</th><th>일시</th></tr>
  ${evRows.map(e=>`<tr><td style="white-space:nowrap">증 제${e[0]}호</td><td>${e[1]}</td><td style="word-break:break-all">${esc(e[2])}</td><td>${esc(e[3])}</td></tr>`).join('')||'<tr><td colspan="4">-</td></tr>'}</table>
@@ -380,6 +410,7 @@ function makeReport(){
  <table style="font-size:10px">${evRows.map(e=>`<tr><td style="white-space:nowrap">증 제${e[0]}호</td><td style="word-break:break-all;font-family:monospace">${esc(e[4]||'-')}</td></tr>`).join('')}</table>
  <div class="sign">${today.getFullYear()}년 ${today.getMonth()+1}월 ${today.getDate()}일<br><br>신고인 &nbsp; ${blank(P.m_name)} &nbsp; (서명 또는 인)</div>
  <p style="margin-top:20px;text-align:center;font-weight:bold">○○지방고용노동청(지청)장 귀하</p>
+ ${$('#rTr').checked?list.filter(r=>r.transcript?.segs?.length).map(r=>`<div class="pb"><h3>증 제${E[r.id][0]}호 녹취록</h3><p>녹음: ${fmtDT(r.start)} ~ ${fmtT(r.end)} / 파일: ${esc(fileName(r))}</p><table><tr><th style="width:80px">시각</th><th style="width:auto">발언 내용</th></tr>${r.transcript.segs.map(g=>`<tr><td style="white-space:nowrap">${fmtT(r.start+g.s*1000)}</td><td>${g.k?.length?`<b>${esc(g.t)}</b> (${esc(g.k.join(', '))})`:esc(g.t)}</td></tr>`).join('')}</table><p style="font-size:11px">※ 이 녹취록은 음성인식 프로그램으로 작성한 뒤 신고인이 검토한 것으로, 정확한 내용은 원본 녹음 파일을 기준으로 합니다. 굵은 글씨는 문제 발언으로 표시한 부분입니다.</p></div>`).join(''):''}
  ${$('#rImgs').checked?list.filter(r=>r.files?.length).map(r=>r.files.map((f,j)=>`<div class="ev pb"><h3>증 제${E[r.id][(r.kind==='audio'?1:0)+j]}호 — 사진(캡처)</h3><p>관련 사건: ${fmtDT(r.start)} / 파일: ${esc(f.name)}</p><img data-f="${esc(r.id)}|${j}" alt="증거 사진"></div>`).join('')).join(''):''}`;
  $('#paper').innerHTML=html;
  $('#paper').querySelectorAll('img[data-f]').forEach(im=>{const[id,j]=im.dataset.f.split('|');const f=records.find(r=>r.id===id).files[+j];im.src=URL.createObjectURL(f.blob)});
@@ -402,6 +433,77 @@ $('#restoreFile').addEventListener('change',async e=>{const f=e.target.files[0];
  for(const p of j.persons)await put('persons',p);for(const r of j.records){if(r.blob)r.blob=await unb64(r.blob);for(const x of r.files||[])x.blob=await unb64(x.blob);await put('records',r)}if(j.profile)await put('meta',{...profile,...j.profile},'profile');await load();fillMe();toast('불러왔어요')}catch(err){toast('백업 파일을 읽지 못했어요')}});
 
 async function storageInfo(){try{const persisted=await navigator.storage?.persist?.();const est=await navigator.storage?.estimate?.();$('#storageInfo').textContent=`사용 중: ${((est?.usage||0)/1048576).toFixed(1)}MB${persisted?' · 자동 삭제 방지 켜짐':''}`}catch(e){}}
+
+/* ---------- 녹음 파일 불러오기 ---------- */
+function nameTime(n){let m=n.match(/(20\d{2})[-_.]?(\d{2})[-_.]?(\d{2})[ _\-T.]?(\d{2})[-_.:h]?(\d{2})[-_.:m]?(\d{2})/);if(!m){m=n.match(/(?:^|\D)(\d{2})(\d{2})(\d{2})[_\- ](\d{2})(\d{2})(\d{2})(?!\d)/);if(m)m=[m[0],'20'+m[1],m[2],m[3],m[4],m[5],m[6]]}
+ if(!m)return null;const[Y,M,D,h,mi,se]=m.slice(1).map(Number);if(M<1||M>12||D<1||D>31||h>23||mi>59||se>59)return null;const t=new Date(Y,M-1,D,h,mi,se).getTime();return t>Date.now()+864e5?null:t}
+function durOf(blob){return new Promise(res=>{const a=new Audio();a.preload='metadata';const u=URL.createObjectURL(blob);let done=0;const fin=v=>{if(done++)return;URL.revokeObjectURL(u);res(v)};a.onloadedmetadata=async()=>{if(isFinite(a.duration)&&a.duration>0)fin(a.duration);else{try{fin((await decode16k(blob)).length/16000)}catch(e){fin(0)}}};a.onerror=async()=>{try{fin((await decode16k(blob)).length/16000)}catch(e){fin(0)}};setTimeout(()=>fin(0),20000);a.src=u})}
+$('#upBtn').addEventListener('click',()=>$('#upFile').click());
+$('#upFile').addEventListener('change',async e=>{const fs=[...e.target.files];e.target.value='';if(!fs.length)return;toast(`파일 ${fs.length}개를 불러오는 중…`);const ids=[];let dup=0;
+ for(const f of fs){const hash=await sha256(f);if(hash&&records.some(r=>r.hash===hash)){dup++;continue}
+  const dur=await durOf(f),nt=nameTime(f.name);const start=nt??(f.lastModified-dur*1000);
+  const pp=persons.filter(p=>p.name&&f.name.includes(p.name)).map(p=>p.id);
+  const r={id:uid(),kind:'audio',source:'upload',origName:f.name,start,end:start+dur*1000,timeSrc:nt?'name':'mtime',status:'done',mime:f.type||'audio/mp4',blob:f,size:f.size,hash,persons:pp,types:[],place:'',memo:'',witness:'',files:[],created:Date.now()};
+  await put('records',r);ids.push(r.id)}
+ await load();
+ if(dup)toast(`이미 불러온 파일 ${dup}개는 건너뛰었어요`);
+ if(ids.length===1)editRecord(ids[0],true);else if(ids.length){show('log');toast(`${ids.length}개를 불러왔어요. 각 기록의 "수정"에서 누가·무엇을 정해주세요.`)}
+ ids.forEach(sttMaybe)});
+
+/* ---------- 녹취록 (휴대폰 안에서 Whisper로) ---------- */
+const KW=[
+ ['욕설',/씨발|시발|씨빨|ㅅㅂ|ㅆㅂ|개새|새끼|병신|븅신|ㅂㅅ|존나|좆|지랄|꺼져|닥쳐|엿\s?먹|미친\s?(놈|년|새|거)|썅|염병/],
+ ['모욕·비하',/멍청|바보|돌대가리|머리가\s?(나쁘|없|비었)|쓰레기|무능|한심|그것도\s?못|밥값|월급\s?루팡|쓸모\s?없|버러지|벌레|병신같|구제불능|창피한\s?줄/],
+ ['협박',/잘라\s?버|해고|가만\s?(안|두지\s?않)|죽여|죽을\s?줄|두고\s?봐|각오해|사표\s?(써|내)|나가라|모가지|매장시|인사\s?(고과|평가)에\s?반영/],
+ ['성희롱',/몸매|가슴|엉덩이|섹시|야하|치마|허벅지|다리\s?(예쁘|이쁘)|애인\s?있|남자\s?친구|여자\s?친구|잤|자자|모텔|뽀뽀|안아\s?줘|만져|살\s?빼|결혼\s?(안|언제)|애\s?(안|언제)\s?낳|얼굴\s?(예쁘|이쁘)|몸이\s?좋/],
+];
+const HALL=/시청해\s?주셔서|구독과\s?좋아요|구독\s?(부탁|해\s?주)|좋아요와\s?구독|MBC|KBS|SBS|자막\s?(제공|by)|다음\s?영상에서|^\s*[.…♪~]+\s*$/;
+function detect(t){return KW.filter(([,re])=>re.test(t)).map(([k])=>k)}
+const hits=r=>(r.transcript?.segs||[]).filter(g=>g.k?.length);
+let worker=null,sttBusy=false;const sttQ=[],sttProg={};
+function trBlock(r){const p=sttProg[r.id];
+ if(p)return `<div class="tr"><b>녹취록 만드는 중…</b> <span class="mut">${esc(p.msg)}</span><div class="bar"><i style="width:${Math.round(p.pct)}%"></i></div></div>`;
+ if(sttQ.includes(r.id))return `<div class="tr mut">녹취록 순서를 기다리는 중…</div>`;
+ const T=r.transcript;
+ if(!T?.segs)return `<div class="tr">${T?.error?`<div class="mut">녹취록 실패: ${esc(T.error)}</div>`:''}<button data-act="stt">녹취록 만들기</button></div>`;
+ const H=hits(r);
+ return `<details class="tr"><summary>녹취록 ${T.segs.length}줄${H.length?` · <span style="color:var(--red)">문제 발언 의심 ${H.length}곳</span>`:''}${T.partial?' (일부)':''}</summary>
+ ${T.segs.map(g=>`<div class="tl${g.k?.length?' hit':''}"><time>${fmtT(r.start+g.s*1000)}</time>${g.k?.length?`<b>${esc(g.k.join('·'))}</b>`:''}<span>${esc(g.t)}</span></div>`).join('')||'<div class="mut">말소리를 찾지 못했어요.</div>'}
+ <div class="row" style="margin-top:8px"><button data-act="tredit">녹취록 고치기</button><button data-act="stt">다시 만들기</button></div></details>`}
+function refreshCard(id){const c=document.querySelector(`#logList [data-id="${CSS.escape(id)}"]`);if(!c){return}const r=records.find(x=>x.id===id);const old=c.querySelector('.tr');if(old&&r){const t=document.createElement('div');t.innerHTML=trBlock(r);old.replaceWith(t.firstElementChild)}}
+function sttMaybe(id){if(profile.autoStt!==false)sttQueue(id)}
+function sttQueue(id){if(!sttQ.includes(id)&&!sttProg[id])sttQ.push(id);refreshCard(id);sttRun()}
+async function decode16k(blob){const ac=new OfflineAudioContext(1,1,16000);const ab=await ac.decodeAudioData(await blob.arrayBuffer());const n=ab.numberOfChannels,out=new Float32Array(ab.length);for(let c=0;c<n;c++){const d=ab.getChannelData(c);for(let i=0;i<d.length;i++)out[i]+=d[i]/n}return out}
+function askWorker(msg,onLoad){return new Promise((res,rej)=>{if(!worker)worker=new Worker('stt-worker.js',{type:'module'});worker.onmessage=e=>{const d=e.data;if(d.type==='load')onLoad(d);else if(d.type==='ready')onLoad({ready:1});else if(d.type==='done')res(d.chunks);else if(d.type==='error')rej(new Error(d.msg))};worker.onerror=e=>rej(new Error(e.message||'작업자 오류'));worker.postMessage(msg,[msg.audio.buffer])})}
+async function sttRun(){if(sttBusy||!sttQ.length)return;sttBusy=true;const id=sttQ.shift();const r=records.find(x=>x.id===id);
+ if(!r?.blob){sttBusy=false;return sttRun()}
+ const P=sttProg[id]={pct:0,msg:'소리 파일 읽는 중'};refreshCard(id);
+ let wl;try{wl=await navigator.wakeLock?.request('screen')}catch(e){}
+ try{
+  const pcm=await decode16k(r.blob);const SR=16000,PIECE=SR*300,model=profile.sttModel||'onnx-community/whisper-small';
+  const pieces=Math.max(1,Math.ceil(pcm.length/PIECE));const segs=[];const files={};
+  for(let k=0;k<pieces;k++){
+   const a=pcm.slice(k*PIECE,Math.min(pcm.length,(k+1)*PIECE));const off=k*300;
+   P.msg=`${pieces>1?`${k+1}/${pieces} 구간 · `:''}글자로 바꾸는 중`;refreshCard(id);
+   const ch=await askWorker({id,audio:a,model},d=>{if(d.ready){P.msg=`${pieces>1?`${k+1}/${pieces} 구간 · `:''}글자로 바꾸는 중 (시간이 걸려요)`}else if(d.total){files[d.file]=[d.loaded,d.total];const L=Object.values(files).reduce((s,x)=>s+x[0],0),T=Object.values(files).reduce((s,x)=>s+x[1],0);P.msg=`AI 모델 내려받는 중 ${(L/1048576).toFixed(0)}/${(T/1048576).toFixed(0)}MB (처음 한 번만)`;P.pct=T?L/T*100:0}refreshCard(id)});
+   for(const c of ch){const s=(c.timestamp?.[0]??0),e=(c.timestamp?.[1]??s+5);const t=(c.text||'').trim();if(!t||HALL.test(t))continue;
+    const i0=Math.max(0,Math.floor(s*SR)),i1=Math.min(pcm.length-off*SR,Math.ceil(e*SR));let q=0;for(let i=i0;i<i1;i+=4){const v=pcm[off*SR+i]||0;q+=v*v}const rms=Math.sqrt(q/Math.max(1,(i1-i0)/4));
+    if(rms<0.003)continue;const prev=segs[segs.length-1];if(prev&&prev.t===t)continue;
+    segs.push({s:s+off,e:e+off,t,rms})}
+   P.pct=(k+1)/pieces*100;r.transcript={segs:mark(segs),partial:k+1<pieces,model,at:Date.now()};await put('records',r);refreshCard(id)}
+  r.transcript.partial=false;r.autoTypes=autoTypes(r);await put('records',r);
+  const H=hits(r).length;toast(`녹취록 완성${H?` · 문제 발언 의심 ${H}곳`:''}`);
+ }catch(err){r.transcript={...(r.transcript||{}),error:/decode|Unable|EncodingError/i.test(err.message)?'이 파일 형식은 읽을 수 없어요 (m4a, mp3, wav 등은 가능)':err.message};if(!r.transcript.segs)delete r.transcript.segs;await put('records',r);toast('녹취록을 만들지 못했어요')}
+ try{wl?.release()}catch(e){}
+ delete sttProg[id];await load();if($('#s-log').classList.contains('on')&&!document.querySelector('#logList audio:not([paused])')?.currentTime)renderLog();else refreshCard(id);sttBusy=false;sttRun()}
+function mark(segs){const v=segs.map(g=>g.rms).sort((a,b)=>a-b),med=v[Math.floor(v.length/2)]||0;return segs.map(g=>{const k=detect(g.t);if(med&&g.rms>med*2.5&&g.rms>0.08)k.push('고성');return {...g,k}})}
+function autoTypes(r){const ks=new Set(hits(r).flatMap(g=>g.k));const out=[];if(ks.has('고성')||ks.has('욕설'))out.push('폭언');['욕설','모욕·비하','협박','성희롱'].forEach(k=>ks.has(k)&&out.push(k));return out}
+function editTranscript(id){const r=records.find(x=>x.id===id);
+ form.innerHTML=`<h2>녹취록 고치기</h2><p class="mut">잘못 알아들은 글자를 고쳐주세요. 줄 맨 앞의 [시각]은 그대로 두세요. 줄을 지우면 그 부분이 빠져요.</p><textarea id="t_txt" style="min-height:50vh;font-size:15px">${esc(r.transcript.segs.map(g=>`[${fmtT(r.start+g.s*1000)}] ${g.t}`).join('\n'))}</textarea><div class="row" style="margin-top:14px"><button value="cancel">취소</button><button class="pri" value="save">저장</button></div>`;
+ form.onsubmit=async e=>{if(e.submitter?.value!=='save')return;const old=r.transcript.segs;const segs=[];
+  $('#t_txt').value.split('\n').forEach(line=>{const m=line.match(/^\s*\[(\d{2}):(\d{2}):(\d{2})\]\s*(.*)$/);if(!m||!m[4].trim())return;const d=new Date(r.start);d.setHours(+m[1],+m[2],+m[3],0);let s=(d.getTime()-r.start)/1000;if(s<-1)s+=86400;const o=old.find(g=>Math.abs(g.s-s)<1.5);segs.push({s:Math.max(0,s),e:o?.e??s+3,t:m[4].trim(),rms:o?.rms??0})});
+  r.transcript={...r.transcript,segs:mark(segs),edited:Date.now()};r.autoTypes=autoTypes(r);await put('records',r);await load();renderLog();toast('녹취록을 저장했어요')};
+ dlg.showModal()}
 
 /* ---------- 시작 ---------- */
 (async()=>{try{db=await openDB();await load();await recover();storageInfo()}catch(e){toast('저장소를 열 수 없어요. 시크릿 모드가 아닌 일반 크롬에서 열어주세요.')}})();
